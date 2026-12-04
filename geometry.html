@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幾何練習｜長方形的面積</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 24px 16px; background: #f5f7fb; color: #202c41; font: 1rem/1.6 system-ui, sans-serif; }
+main { max-width: 580px; margin: 3vh auto; padding: clamp(20px, 5vw, 40px); background: white; border-radius: 20px; }
+h1 { margin: 0 0 8px; font-size: 1rem; color: #425b86; }
+h2 { margin: 0; font-size: clamp(1.35rem, 4vw, 1.8rem); }
+svg { width: 100%; display: block; margin: 22px 0; background: #f4f8fe; border-radius: 12px; }
+svg text { fill: #17345a; font: 600 20px system-ui, sans-serif; }
+form label { font-weight: 650; }
+.answer { display: flex; align-items: center; gap: 10px; margin: 8px 0 14px; }
+input, button { font: inherit; border-radius: 9px; padding: 10px 14px; }
+input { width: 8rem; border: 1px solid #73809a; }
+button { color: white; background: #285bc9; border: 0; cursor: pointer; }
+#feedback { margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+<h1>幾何練習</h1>
+<h2>長方形 ABCD 的面積是多少？</h2>
+<svg viewBox="0 0 380 238" role="img" aria-labelledby="diagram-title">
+<title id="diagram-title">長方形 ABCD，AB 長 8 公分，BC 長 5 公分。</title>
+<rect x="70" y="55" width="208" height="130" fill="#e4efff" stroke="#305b95" stroke-width="3"/>
+<path d="M70 68h13V55" fill="none" stroke="#305b95" stroke-width="2"/>
+<g fill="#203b66">
+<circle cx="70" cy="55" r="4"/><circle cx="278" cy="55" r="4"/>
+<circle cx="278" cy="185" r="4"/><circle cx="70" cy="185" r="4"/>
+</g>
+<text x="48" y="49">A</text><text x="285" y="49">B</text>
+<text x="285" y="207">C</text><text x="48" y="207">D</text>
+<text x="174" y="43" text-anchor="middle">8 公分</text><text x="290" y="126">5 公分</text>
+</svg>
+<form>
+<label for="area">你的答案</label>
+<div class="answer"><input id="area" type="number" step="any" inputmode="decimal" required aria-describedby="unit"><span id="unit">平方公分</span></div>
+<button type="submit">確認答案</button>
+<p id="feedback" role="status"></p>
+</form>
+</main>
+<script>
+const area = document.querySelector('#area');
+const feedback = document.querySelector('#feedback');
+area.addEventListener('input', () => { feedback.textContent = ''; });
+document.querySelector('form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  feedback.textContent = area.valueAsNumber === 40
+    ? '答對了！8 × 5 = 40，面積是 40 平方公分。'
+    : '再試一次。長方形的面積等於長乘以寬，看看 AB 和 BC 各有多長。';
+});
+</script>
+</body>
+</html>
