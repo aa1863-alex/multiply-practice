@@ -1,7 +1,15 @@
 'use strict';
 
-const isSquarePractice = document.getElementById('app').dataset.practice === 'square';
-const STORAGE_KEY = isSquarePractice ? 'square-practice-settings' : 'multiply-practice-settings';
+const practice = document.getElementById('app').dataset.practice || 'multiply';
+const isSquarePractice = practice === 'square';
+const isPowerPractice = practice === 'powers';
+const usesExponents = isSquarePractice || isPowerPractice;
+const STORAGE_KEY = `${practice}-practice-settings`;
+const POWER_LIMITS = { 2: 11, 3: 6, 4: 5, 5: 4, 6: 4, 7: 3, 8: 3, 9: 3 };
+const SINGLE_DIGIT_BASES = Object.keys(POWER_LIMITS).map(Number);
+const POWER_VALUES = [...new Set(SINGLE_DIGIT_BASES.flatMap(
+  (base) => powerExponents(base).map((exponent) => base ** exponent),
+))];
 const SQUARE_MIN = 11;
 const SQUARE_RANGE_SIZE = 5;
 const NEXT_DELAY_MS = 1000;
@@ -51,7 +59,7 @@ const el = {
 };
 
 let settings = {
-  multipliers: [],
+  multipliers: isPowerPractice ? SINGLE_DIGIT_BASES.slice() : [],
   questionCount: 10,
   questionCountMode: isSquarePractice ? 'all' : 'custom',
   mode: 'keypad',
@@ -59,10 +67,8 @@ let settings = {
   timeLimitSeconds: 10,
   soundEnabled: true,
 };
-if (isSquarePractice) {
-  settings.direction = 'mixed';
-  settings.squareRanges = [SQUARE_MIN];
-}
+if (usesExponents) settings.direction = 'mixed';
+if (isSquarePractice) settings.squareRanges = [SQUARE_MIN];
 
 let quiz = null; // built when practice starts
 
@@ -74,7 +80,9 @@ function loadSettings() {
       if (isSquarePractice) {
         loadSquareRanges(parsed);
       } else if (Array.isArray(parsed.multipliers)) {
-        settings.multipliers = parsed.multipliers;
+        settings.multipliers = isPowerPractice
+          ? SINGLE_DIGIT_BASES.filter((base) => parsed.multipliers.includes(base))
+          : parsed.multipliers;
       }
       if (Number.isInteger(parsed.questionCount)) settings.questionCount = parsed.questionCount;
       if (parsed.questionCountMode === 'custom' || parsed.questionCountMode === 'all') {
@@ -84,7 +92,7 @@ function loadSettings() {
       if (typeof parsed.timeLimitEnabled === 'boolean') settings.timeLimitEnabled = parsed.timeLimitEnabled;
       if (Number.isInteger(parsed.timeLimitSeconds)) settings.timeLimitSeconds = parsed.timeLimitSeconds;
       if (typeof parsed.soundEnabled === 'boolean') settings.soundEnabled = parsed.soundEnabled;
-      if (isSquarePractice &&
+      if (usesExponents &&
           Array.from(el.directionButtons).some((btn) => btn.dataset.direction === parsed.direction)) {
         settings.direction = parsed.direction;
       }
@@ -148,10 +156,15 @@ function goHome() {
 
 function renderMultiplierGrid() {
   el.multiplierGrid.innerHTML = '';
-  for (let n = 2; n <= 9; n++) {
+  for (const n of SINGLE_DIGIT_BASES) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = String(n);
+    if (isPowerPractice) {
+      const range = document.createElement('small');
+      range.textContent = `1～${POWER_LIMITS[n]} 次方`;
+      btn.appendChild(range);
+    }
     btn.dataset.value = String(n);
     const selected = settings.multipliers.includes(n);
     btn.classList.toggle('selected', selected);
@@ -289,13 +302,18 @@ function showReview() {
     card.className = 'review-card';
 
     const heading = document.createElement('h3');
-    heading.textContent = `${a} 的乘法表`;
+    heading.textContent = isPowerPractice ? `${a} 的次方` : `${a} 的乘法表`;
     card.appendChild(heading);
 
     const list = document.createElement('ul');
-    for (let b = 2; b <= 9; b++) {
+    const factors = isPowerPractice ? powerExponents(a) : SINGLE_DIGIT_BASES;
+    for (const b of factors) {
       const li = document.createElement('li');
-      li.textContent = `${a} × ${b} = ${a * b}`;
+      if (isPowerPractice) {
+        li.innerHTML = questionMarkup({ a, b }, a ** b);
+      } else {
+        li.textContent = `${a} × ${b} = ${a * b}`;
+      }
       list.appendChild(li);
     }
     card.appendChild(list);
@@ -312,29 +330,33 @@ el.readyBtn.addEventListener('click', () => {
 
 // ---------- Question pool ----------
 
+function powerExponents(base) {
+  return Array.from({ length: POWER_LIMITS[base] }, (_, index) => index + 1);
+}
+
 function buildPool() {
   const pool = [];
-  if (isSquarePractice) {
-    for (const base of squareBases()) {
-      const square = base ** 2;
-      if (settings.direction !== 'reverse') pool.push({ a: base, square, reverse: false, answer: square });
-      if (settings.direction !== 'forward') pool.push({ a: base, square, reverse: true, answer: base });
+  const bases = isSquarePractice ? squareBases() : settings.multipliers;
+  for (const a of bases) {
+    if (!usesExponents) {
+      for (const b of SINGLE_DIGIT_BASES) pool.push({ a, b, answer: a * b });
+      continue;
     }
-    return pool;
-  }
 
-  for (const a of settings.multipliers) {
-    for (let b = 2; b <= 9; b++) {
-      pool.push({ a, b, answer: a * b });
+    const exponents = isSquarePractice ? [2] : powerExponents(a);
+    for (const b of exponents) {
+      const value = a ** b;
+      if (settings.direction !== 'reverse') pool.push({ a, b, value, answer: value });
+      if (settings.direction !== 'forward') pool.push({ a, b, value, reverse: true, answer: a });
     }
   }
   return pool;
 }
 
 function questionMarkup(q, answer = '?') {
-  if (!isSquarePractice) return `${q.a} × ${q.b} = ${answer}`;
-  if (q.reverse) return `${q.square} = ${answer}<sup>2</sup>`;
-  return `${q.a}<sup>2</sup> = ${answer}`;
+  if (!usesExponents) return `${q.a} × ${q.b} = ${answer}`;
+  if (q.reverse) return `${q.value} = ${answer}<sup>${q.b}</sup>`;
+  return `${q.a}<sup>${q.b}</sup> = ${answer}`;
 }
 
 function sampleWithReplacement(pool, count) {
@@ -392,7 +414,7 @@ function renderQuestion() {
     `第 ${quiz.index + 1} 題 / ${quiz.roundQuestions.length} 題（第 ${quiz.round} 輪）`;
 
   const q = currentQuestion();
-  if (isSquarePractice) {
+  if (usesExponents) {
     el.questionLabel.innerHTML = questionMarkup(q);
   } else {
     el.questionLabel.textContent = questionMarkup(q);
@@ -495,7 +517,8 @@ function makeKeypadDigitButton(d) {
   btn.type = 'button';
   btn.textContent = String(d);
   btn.addEventListener('click', () => {
-    const digitLimit = String(currentQuestion().answer).length === 3 ? 3 : 2;
+    const q = currentQuestion();
+    const digitLimit = isPowerPractice && !q.reverse ? 4 : Math.max(2, String(q.answer).length);
     if (keypadBuffer.length >= digitLimit) return;
     keypadBuffer += String(d);
     el.keypadDisplay.textContent = keypadBuffer;
@@ -521,6 +544,14 @@ function makeChoices(q) {
     const otherBases = squareRangeBases(start).filter((base) => base !== q.a);
     const distractors = shuffleArray(otherBases).slice(0, 3);
     return shuffleArray([q.a, ...distractors].map((base) => q.reverse ? base : base ** 2));
+  }
+
+  if (isPowerPractice) {
+    const candidates = q.reverse ? SINGLE_DIGIT_BASES : POWER_VALUES;
+    const nearby = candidates.filter((value) => value !== q.answer)
+      .sort((a, b) => Math.abs(a - q.answer) - Math.abs(b - q.answer))
+      .slice(0, 5);
+    return shuffleArray([q.answer, ...shuffleArray(nearby).slice(0, 3)]);
   }
 
   const options = new Set([q.answer]);
@@ -651,7 +682,7 @@ function resolveQuestion(firstTryCorrect, q) {
     quiz.correctThisRound.push(q);
   } else {
     quiz.wrongThisRound.push(q);
-    const key = isSquarePractice ? `${q.a}-${q.reverse}` : `${q.a}-${q.b}`;
+    const key = `${q.a}-${q.b}-${Boolean(q.reverse)}`;
     quiz.everWrong.set(key, q);
   }
 }
@@ -692,8 +723,7 @@ function showDone() {
   el.scoreLabel.textContent = `${score} 分`;
 
   const wrongQuestions = Array.from(quiz.everWrong.values()).sort((x, y) => {
-    const byType = isSquarePractice ? Number(x.reverse) - Number(y.reverse) : x.b - y.b;
-    return x.a - y.a || byType;
+    return x.a - y.a || x.b - y.b || Number(Boolean(x.reverse)) - Number(Boolean(y.reverse));
   });
   if (wrongQuestions.length > 0) {
     el.wrongReview.hidden = false;

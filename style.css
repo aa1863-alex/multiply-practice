@@ -567,12 +567,12 @@ h2 {
   text-align: center;
 }
 
-[data-practice="square"] .question {
+:is([data-practice="square"], [data-practice="powers"]) .question {
   font-size: clamp(2.6rem, 12vw, 6rem);
   white-space: nowrap;
 }
 
-[data-practice="square"] sup {
+:is([data-practice="square"], [data-practice="powers"]) sup {
   position: relative;
   top: -0.65em;
   font-size: 0.65em;
@@ -580,23 +580,52 @@ h2 {
   vertical-align: baseline;
 }
 
-[data-practice="square"] .question sup {
+:is([data-practice="square"], [data-practice="powers"]) .question sup {
   top: -0.85em;
   font-size: 0.55em;
 }
 
-[data-practice="square"] .choice-grid {
+:is([data-practice="square"], [data-practice="powers"]) .choice-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-[data-practice="square"] .choice-grid button {
+:is([data-practice="square"], [data-practice="powers"]) .choice-grid button {
   min-width: 0;
   padding: 1rem 0.25rem;
   font-size: clamp(2.25rem, 12vw, 5rem);
 }
 
 @media (max-width: 479px) {
-  [data-practice="square"] .settings-row {
+  :is([data-practice="square"], [data-practice="powers"]) .settings-row {
     flex-direction: column;
+  }
+}
+
+
+[data-practice="powers"] .grid-9 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+[data-practice="powers"] .grid-9 small {
+  display: block;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+[data-practice="powers"] .question {
+  font-size: clamp(2rem, 10vw, 5.5rem);
+}
+
+[data-practice="powers"] .choice-grid button {
+  font-size: clamp(2rem, 10vw, 4.5rem);
+}
+
+@media (max-width: 479px) {
+  [data-practice="powers"] .grid-9 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  [data-practice="powers"] .review-tables.density-1 {
+    grid-template-columns: 1fr;
   }
 }
