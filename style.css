@@ -511,12 +511,36 @@ h2 {
    (e.g. iPad landscape), app.js shrinks it uniformly with `zoom` so
    everything stays visible without rearranging the layout. */
 
-[data-practice="square"] .grid-9 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.square-ranges {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
-[data-practice="square"] .grid-9 button {
+.square-ranges label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   min-height: 44px;
+  padding: 0.45rem;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  cursor: pointer;
+}
+
+.square-ranges input {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.square-ranges label:has(input:checked) {
+  border-color: var(--primary);
+  color: var(--typed);
+  font-weight: 700;
 }
 
 .square-direction {
@@ -546,6 +570,19 @@ h2 {
 [data-practice="square"] .question {
   font-size: clamp(2.6rem, 12vw, 6rem);
   white-space: nowrap;
+}
+
+[data-practice="square"] sup {
+  position: relative;
+  top: -0.65em;
+  font-size: 0.65em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+[data-practice="square"] .question sup {
+  top: -0.85em;
+  font-size: 0.55em;
 }
 
 [data-practice="square"] .choice-grid {
