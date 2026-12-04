@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>平方數練習</title>
-<link rel="stylesheet" href="style.css?v=square-2">
+<link rel="stylesheet" href="style.css?v=square-3">
 </head>
 <body>
 
@@ -22,12 +22,12 @@
     <h1>平方數練習</h1>
 
     <div class="settings-block">
-      <h2 id="square-range-heading">選擇練習範圍</h2>
-      <div class="square-ranges" role="radiogroup" aria-labelledby="square-range-heading">
-        <label><input type="radio" name="square-range" value="11"> <span>11～15</span></label>
-        <label><input type="radio" name="square-range" value="16"> <span>16～20</span></label>
-        <label><input type="radio" name="square-range" value="21"> <span>21～25</span></label>
-        <label><input type="radio" name="square-range" value="26"> <span>26～30</span></label>
+      <h2 id="square-range-heading">選擇練習範圍（可複選）</h2>
+      <div class="square-ranges" role="group" aria-labelledby="square-range-heading">
+        <label><input type="checkbox" name="square-range" value="11"> <span>11～15</span></label>
+        <label><input type="checkbox" name="square-range" value="16"> <span>16～20</span></label>
+        <label><input type="checkbox" name="square-range" value="21"> <span>21～25</span></label>
+        <label><input type="checkbox" name="square-range" value="26"> <span>26～30</span></label>
       </div>
     </div>
 
@@ -68,7 +68,11 @@
       </div>
     </div>
 
+    <p id="settings-error" class="error-msg" role="alert" hidden>請至少選擇一組範圍</p>
+
     <button type="button" id="start-btn" class="primary-btn">開始練習</button>
+
+    <p class="version-info">v3 · <time datetime="2026-12-04">更新日期：2026/12/04</time></p>
   </section>
 
   <!-- 平方表複習畫面 -->
@@ -122,6 +126,6 @@
 
 </main>
 
-<script src="app.js?v=square-2"></script>
+<script src="app.js?v=square-3"></script>
 </body>
 </html>

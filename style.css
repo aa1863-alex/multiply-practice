@@ -511,6 +511,11 @@ h2 {
    (e.g. iPad landscape), app.js shrinks it uniformly with `zoom` so
    everything stays visible without rearranging the layout. */
 
+[data-practice="square"] .version-info {
+  align-self: flex-end;
+  text-align: right;
+}
+
 .square-ranges {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

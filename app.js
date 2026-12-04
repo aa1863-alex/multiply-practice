@@ -61,7 +61,7 @@ let settings = {
 };
 if (isSquarePractice) {
   settings.direction = 'mixed';
-  settings.squareRange = SQUARE_MIN;
+  settings.squareRanges = [SQUARE_MIN];
 }
 
 let quiz = null; // built when practice starts
@@ -72,7 +72,7 @@ function loadSettings() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (isSquarePractice) {
-        loadSquareRange(parsed);
+        loadSquareRanges(parsed);
       } else if (Array.isArray(parsed.multipliers)) {
         settings.multipliers = parsed.multipliers;
       }
@@ -94,10 +94,17 @@ function loadSettings() {
   }
 }
 
-function loadSquareRange(saved) {
+function loadSquareRanges(saved) {
   const available = el.squareRanges.map((input) => Number(input.value));
+  if (Array.isArray(saved.squareRanges)) {
+    const selected = available.filter((start) => saved.squareRanges.includes(start));
+    if (selected.length > 0) {
+      settings.squareRanges = selected;
+      return;
+    }
+  }
   if (available.includes(saved.squareRange)) {
-    settings.squareRange = saved.squareRange;
+    settings.squareRanges = [saved.squareRange];
     return;
   }
 
@@ -105,11 +112,15 @@ function loadSquareRange(saved) {
   const previousRange = available.find((start) => saved.multipliers.every(
     (base) => Number.isInteger(base) && base >= start && base < start + SQUARE_RANGE_SIZE,
   ));
-  if (previousRange !== undefined) settings.squareRange = previousRange;
+  if (previousRange !== undefined) settings.squareRanges = [previousRange];
+}
+
+function squareRangeBases(start) {
+  return Array.from({ length: SQUARE_RANGE_SIZE }, (_, index) => start + index);
 }
 
 function squareBases() {
-  return Array.from({ length: SQUARE_RANGE_SIZE }, (_, index) => settings.squareRange + index);
+  return settings.squareRanges.flatMap(squareRangeBases);
 }
 
 function saveSettings() {
@@ -160,11 +171,10 @@ function renderMultiplierGrid() {
 
 function renderSquareRanges() {
   el.squareRanges.forEach((input) => {
-    const start = Number(input.value);
-    input.checked = start === settings.squareRange;
+    input.checked = settings.squareRanges.includes(Number(input.value));
     input.addEventListener('change', () => {
-      if (!input.checked) return;
-      settings.squareRange = start;
+      settings.squareRanges = el.squareRanges.filter((range) => range.checked).map((range) => Number(range.value));
+      el.settingsError.hidden = true;
       updateAllCountLabel();
     });
   });
@@ -235,7 +245,8 @@ el.startBtn.addEventListener('click', () => {
 
   settings.soundEnabled = el.soundEnabled.checked;
 
-  if (!isSquarePractice && settings.multipliers.length === 0) {
+  const selectedCount = isSquarePractice ? settings.squareRanges.length : settings.multipliers.length;
+  if (selectedCount === 0) {
     el.settingsError.hidden = false;
     return;
   }
@@ -506,7 +517,8 @@ el.keypadConfirm.addEventListener('click', () => {
 
 function makeChoices(q) {
   if (isSquarePractice) {
-    const otherBases = squareBases().filter((base) => base !== q.a);
+    const start = SQUARE_MIN + Math.floor((q.a - SQUARE_MIN) / SQUARE_RANGE_SIZE) * SQUARE_RANGE_SIZE;
+    const otherBases = squareRangeBases(start).filter((base) => base !== q.a);
     const distractors = shuffleArray(otherBases).slice(0, 3);
     return shuffleArray([q.a, ...distractors].map((base) => q.reverse ? base : base ** 2));
   }
