@@ -1,117 +1,103 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>九九乘法表練習</title>
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#304f42">
+<title>數學練習簿</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  color: #263c34;
+  background: #f8f8ef;
+  background-image: radial-gradient(#d3d8c9 1px, transparent 1px);
+  background-size: 20px 20px;
+  font-family: system-ui, "PingFang TC", sans-serif;
+}
+main { max-width: 1020px; margin: clamp(20px, 8vh, 84px) auto; padding: 0 clamp(16px, 4vw, 48px); }
+header {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(26px, 5vw, 52px);
+  border-radius: 24px;
+  color: #fffef3;
+  background: #304f42;
+}
+header::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 210px;
+  height: 210px;
+  border: 2px dashed #819887;
+  border-radius: 50%;
+  right: -64px;
+  top: -76px;
+  box-shadow: 0 0 0 22px #395a4b, 0 0 0 24px #79907f;
+}
+h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); margin: 0; letter-spacing: 0.05em; }
+header p { margin: 10px 0 0; font-size: 1.1rem; }
+nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+a {
+  --accent: #864b31;
+  --tint: #f7e2d0;
+  display: grid;
+  overflow: hidden;
+  border-radius: 17px;
+  background: #fffefa;
+  color: inherit;
+  text-decoration: none;
+  border: 1px solid #d8ddcf;
+  box-shadow: 0 4px 0 #dfe3d8;
+}
+a.square { --accent: #256253; --tint: #dbeee3; }
+a.powers { --accent: #52478a; --tint: #e7e2f6; }
+a:hover, a:focus-visible { border-color: var(--accent); }
+a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.math {
+  display: grid;
+  place-content: center;
+  min-height: 132px;
+  background-color: var(--tint);
+  background-image: linear-gradient(#ffffff55 1px, transparent 1px), linear-gradient(90deg, #ffffff55 1px, transparent 1px);
+  background-size: 20px 20px;
+  color: var(--accent);
+  font: italic 3.1rem Georgia, serif;
+}
+.math sup { font-size: 0.55em; }
+.copy { padding: 20px; }
+strong { display: block; font-size: 1.35rem; }
+.detail { display: block; margin-top: 6px; color: #49584f; line-height: 1.6; }
+@media (max-width: 680px) {
+  nav { grid-template-columns: 1fr; gap: 12px; }
+  a { grid-template-columns: 30% 1fr; }
+  .math { min-height: 100px; font-size: 2.2rem; }
+  .copy { align-self: center; padding: 14px; }
+}
+</style>
 </head>
 <body>
-
-<main id="app">
-
-  <!-- 設定畫面 -->
-  <section id="screen-settings" class="screen">
-    <div class="settings-header">
-      <label class="sound-toggle-compact">
-        <span>音效</span>
-        <input type="checkbox" id="sound-enabled" checked>
-      </label>
-    </div>
-
-    <h1>九九乘法表練習</h1>
-
-    <div class="settings-block">
-      <h2>選擇要練習的倍數</h2>
-      <div id="multiplier-grid" class="grid-9"></div>
-    </div>
-
-    <div class="settings-row">
-      <div class="settings-block">
-        <h2>題數</h2>
-        <div class="mode-toggle">
-          <button type="button" class="mode-btn count-mode-btn" data-count-mode="custom">自訂題數</button>
-          <button type="button" class="mode-btn count-mode-btn" data-count-mode="all">全部題目</button>
-        </div>
-        <input type="number" id="question-count" min="1" max="50" value="10">
-        <div id="all-count-label" class="all-count-label" hidden></div>
-      </div>
-
-      <div class="settings-block">
-        <div class="inline-check-row heading-row">
-          <input type="checkbox" id="time-limit-enabled">
-          <h2>作答時間限制</h2>
-        </div>
-        <input type="number" id="time-limit-seconds" min="3" max="60" value="10" disabled>
-      </div>
-    </div>
-
-    <div class="settings-block">
-      <h2>作答方式</h2>
-      <div class="mode-toggle">
-        <button type="button" class="mode-btn" data-mode="keypad">數字鍵盤</button>
-        <button type="button" class="mode-btn" data-mode="choice">四選一</button>
-      </div>
-    </div>
-
-    <p id="settings-error" class="error-msg" hidden>請至少選擇一個倍數</p>
-
-    <button type="button" id="start-btn" class="primary-btn">開始練習</button>
-
-    <p class="version-info">v11 · <time datetime="2026-12-03">更新日期：2026/12/03</time></p>
-  </section>
-
-  <!-- 乘法表複習畫面 -->
-  <section id="screen-review" class="screen" hidden>
-    <div class="screen-header">
-      <button type="button" class="home-btn" id="review-home-btn">← 回首頁</button>
-    </div>
-
-    <h1>先複習一下乘法表</h1>
-
-    <div id="review-tables" class="review-tables"></div>
-
-    <button type="button" id="ready-btn" class="primary-btn">我準備好了，按了再開始</button>
-  </section>
-
-  <!-- 練習畫面 -->
-  <section id="screen-quiz" class="screen" hidden>
-    <div class="screen-header">
-      <button type="button" class="home-btn" id="quiz-home-btn">← 回首頁</button>
-    </div>
-
-    <div class="progress" id="progress-label"></div>
-
-    <div class="question" id="question-label"></div>
-
-    <div id="timer-label" class="timer" hidden></div>
-
-    <div id="feedback" class="feedback" hidden></div>
-
-    <!-- 數字鍵盤模式 -->
-    <div id="keypad-area" class="answer-area" hidden>
-      <div id="keypad-display" class="keypad-display">&nbsp;</div>
-      <div class="keypad-grid" id="keypad-grid"></div>
-      <button type="button" id="keypad-confirm" class="primary-btn">確認</button>
-    </div>
-
-    <!-- 四選一模式 -->
-    <div id="choice-area" class="answer-area" hidden>
-      <div class="choice-grid" id="choice-grid"></div>
-    </div>
-  </section>
-
-  <!-- 完成畫面 -->
-  <section id="screen-done" class="screen" hidden>
-    <h1>🎉 練習完成！</h1>
-    <div class="score" id="score-label"></div>
-    <div id="wrong-review" class="wrong-review" hidden></div>
-    <div class="stats" id="stats-label"></div>
-    <button type="button" id="restart-btn" class="primary-btn">再練習一次</button>
-  </section>
-
+<main>
+<header>
+  <h1>數學練習簿</h1>
+  <p>今天想練習哪一種？</p>
+</header>
+<nav aria-label="選擇練習">
+  <a href="multiply.html">
+    <span class="math" aria-hidden="true"><span>7 × 8</span></span>
+    <span class="copy"><strong>九九乘法</strong><span class="detail">選擇 2～9 的乘法表，練習算出乘積。</span></span>
+  </a>
+  <a class="square" href="square.html">
+    <span class="math" aria-hidden="true"><span>17<sup>2</sup></span></span>
+    <span class="copy"><strong>平方數</strong><span class="detail">熟悉 11～30 的平方，也能反過來猜底數。</span></span>
+  </a>
+  <a class="powers" href="powers.html">
+    <span class="math" aria-hidden="true"><span>2<sup>11</sup></span></span>
+    <span class="copy"><strong>次方</strong><span class="detail">選擇底數，挑戰算次方值或猜底數。</span></span>
+  </a>
+</nav>
 </main>
-
-<script src="app.js"></script>
 </body>
 </html>

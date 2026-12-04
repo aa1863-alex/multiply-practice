@@ -629,3 +629,14 @@ h2 {
     grid-template-columns: 1fr;
   }
 }
+
+.practice-home {
+  align-self: center;
+  margin-right: auto;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--typed);
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
