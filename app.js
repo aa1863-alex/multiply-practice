@@ -1,6 +1,9 @@
 'use strict';
 
-const STORAGE_KEY = 'multiply-practice-settings';
+const isSquarePractice = document.getElementById('app').dataset.practice === 'square';
+const STORAGE_KEY = isSquarePractice ? 'square-practice-settings' : 'multiply-practice-settings';
+const SQUARE_MIN = 11;
+const SQUARE_MAX = 29;
 const NEXT_DELAY_MS = 1000;
 const REVEAL_DELAY_MS = 3000;
 
@@ -13,6 +16,7 @@ const el = {
   multiplierGrid: document.getElementById('multiplier-grid'),
   questionCountInput: document.getElementById('question-count'),
   countModeButtons: document.querySelectorAll('.count-mode-btn'),
+  directionButtons: document.querySelectorAll('[data-direction]'),
   allCountLabel: document.getElementById('all-count-label'),
   modeButtons: document.querySelectorAll('.mode-btn[data-mode]'),
   settingsError: document.getElementById('settings-error'),
@@ -46,14 +50,17 @@ const el = {
 };
 
 let settings = {
-  multipliers: [],
+  multipliers: isSquarePractice
+    ? Array.from({ length: SQUARE_MAX - SQUARE_MIN + 1 }, (_, index) => SQUARE_MIN + index)
+    : [],
   questionCount: 10,
-  questionCountMode: 'custom',
+  questionCountMode: isSquarePractice ? 'all' : 'custom',
   mode: 'keypad',
   timeLimitEnabled: false,
   timeLimitSeconds: 10,
   soundEnabled: true,
 };
+if (isSquarePractice) settings.direction = 'mixed';
 
 let quiz = null; // built when practice starts
 
@@ -71,6 +78,10 @@ function loadSettings() {
       if (typeof parsed.timeLimitEnabled === 'boolean') settings.timeLimitEnabled = parsed.timeLimitEnabled;
       if (Number.isInteger(parsed.timeLimitSeconds)) settings.timeLimitSeconds = parsed.timeLimitSeconds;
       if (typeof parsed.soundEnabled === 'boolean') settings.soundEnabled = parsed.soundEnabled;
+      if (isSquarePractice &&
+          Array.from(el.directionButtons).some((btn) => btn.dataset.direction === parsed.direction)) {
+        settings.direction = parsed.direction;
+      }
     }
   } catch (e) {
     // ignore corrupt storage
@@ -78,7 +89,11 @@ function loadSettings() {
 }
 
 function saveSettings() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+  } catch {
+    // Practice is still available when browser storage is disabled.
+  }
 }
 
 function showScreen(name) {
@@ -90,6 +105,7 @@ function showScreen(name) {
 
 function goHome() {
   clearAttemptTimer();
+  if (quiz) clearTimeout(quiz.advanceId);
   showScreen('settings');
 }
 
@@ -97,17 +113,22 @@ function goHome() {
 
 function renderMultiplierGrid() {
   el.multiplierGrid.innerHTML = '';
-  for (let n = 2; n <= 9; n++) {
+  const min = isSquarePractice ? SQUARE_MIN : 2;
+  const max = isSquarePractice ? SQUARE_MAX : 9;
+  for (let n = min; n <= max; n++) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = String(n);
     btn.dataset.value = String(n);
-    if (settings.multipliers.includes(n)) btn.classList.add('selected');
+    const selected = settings.multipliers.includes(n);
+    btn.classList.toggle('selected', selected);
+    btn.setAttribute('aria-pressed', String(selected));
     btn.addEventListener('click', () => {
       const idx = settings.multipliers.indexOf(n);
       if (idx === -1) settings.multipliers.push(n);
       else settings.multipliers.splice(idx, 1);
-      btn.classList.toggle('selected');
+      btn.classList.toggle('selected', idx === -1);
+      btn.setAttribute('aria-pressed', String(idx === -1));
       el.settingsError.hidden = true;
       updateAllCountLabel();
     });
@@ -132,6 +153,25 @@ function renderCountModeButtons() {
       settings.questionCountMode = btn.dataset.countMode;
       el.countModeButtons.forEach((b) => b.classList.toggle('selected', b === btn));
       applyCountModeUI();
+    });
+  });
+}
+
+function renderDirectionButtons() {
+  function updateSelection() {
+    el.directionButtons.forEach((btn) => {
+      const selected = btn.dataset.direction === settings.direction;
+      btn.classList.toggle('selected', selected);
+      btn.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  updateSelection();
+  el.directionButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      settings.direction = btn.dataset.direction;
+      updateSelection();
+      updateAllCountLabel();
     });
   });
 }
@@ -183,6 +223,20 @@ function showReview() {
   el.reviewTables.innerHTML = '';
   const sorted = settings.multipliers.slice().sort((a, b) => a - b);
 
+  if (isSquarePractice) {
+    const list = document.createElement('ul');
+    list.className = 'square-review';
+    for (const base of sorted) {
+      const item = document.createElement('li');
+      item.className = 'review-card';
+      item.textContent = `${base}² = ${base ** 2}`;
+      list.appendChild(item);
+    }
+    el.reviewTables.appendChild(list);
+    showScreen('review');
+    return;
+  }
+
   const density = sorted.length <= 2 ? 'density-1' : sorted.length <= 4 ? 'density-2' : 'density-3';
   el.reviewTables.className = `review-tables ${density}`;
 
@@ -216,12 +270,27 @@ el.readyBtn.addEventListener('click', () => {
 
 function buildPool() {
   const pool = [];
+  if (isSquarePractice) {
+    for (const base of settings.multipliers) {
+      const square = base ** 2;
+      if (settings.direction !== 'reverse') pool.push({ a: base, square, reverse: false, answer: square });
+      if (settings.direction !== 'forward') pool.push({ a: base, square, reverse: true, answer: base });
+    }
+    return pool;
+  }
+
   for (const a of settings.multipliers) {
     for (let b = 2; b <= 9; b++) {
       pool.push({ a, b, answer: a * b });
     }
   }
   return pool;
+}
+
+function questionText(q, answer = '?') {
+  if (!isSquarePractice) return `${q.a} × ${q.b} = ${answer}`;
+  if (q.reverse) return `${q.square} = ${answer}²`;
+  return `${q.a}² = ${answer}`;
 }
 
 function sampleWithReplacement(pool, count) {
@@ -256,9 +325,10 @@ function startPractice() {
     attempt: 1,
     wrongThisRound: [],
     correctThisRound: [],
-    everWrong: new Map(), // unique questions missed at least once, keyed by "a-b"
+    everWrong: new Map(),
     stats: { totalAsked: 0, totalFirstTryCorrect: 0 },
     timerId: null,
+    advanceId: null,
     timeLeft: 0,
   };
   showScreen('quiz');
@@ -278,7 +348,7 @@ function renderQuestion() {
     `第 ${quiz.index + 1} 題 / ${quiz.roundQuestions.length} 題（第 ${quiz.round} 輪）`;
 
   const q = currentQuestion();
-  el.questionLabel.textContent = `${q.a} × ${q.b} = ?`;
+  el.questionLabel.textContent = questionText(q);
 
   if (settings.mode === 'keypad') {
     el.keypadArea.hidden = false;
@@ -377,7 +447,8 @@ function makeKeypadDigitButton(d) {
   btn.type = 'button';
   btn.textContent = String(d);
   btn.addEventListener('click', () => {
-    if (keypadBuffer.length >= 2) return;
+    const digitLimit = String(currentQuestion().answer).length === 3 ? 3 : 2;
+    if (keypadBuffer.length >= digitLimit) return;
     keypadBuffer += String(d);
     el.keypadDisplay.textContent = keypadBuffer;
   });
@@ -396,17 +467,28 @@ el.keypadConfirm.addEventListener('click', () => {
 
 // ---------- Choice mode ----------
 
-function renderChoices(q) {
+function makeChoices(q) {
+  if (isSquarePractice) {
+    const nearbyBases = [];
+    for (let base = Math.max(SQUARE_MIN, q.a - 4); base <= Math.min(SQUARE_MAX, q.a + 4); base++) {
+      if (base !== q.a) nearbyBases.push(base);
+    }
+    const distractors = shuffleArray(nearbyBases).slice(0, 3);
+    return shuffleArray([q.a, ...distractors].map((base) => q.reverse ? base : base ** 2));
+  }
+
   const options = new Set([q.answer]);
   while (options.size < 4) {
     const offset = Math.floor(Math.random() * 20) - 10; // -10..9
     const candidate = q.answer + offset;
     if (candidate > 0 && candidate !== q.answer) options.add(candidate);
   }
-  const shuffled = Array.from(options).sort(() => Math.random() - 0.5);
+  return shuffleArray(Array.from(options));
+}
 
+function renderChoices(q) {
   el.choiceGrid.innerHTML = '';
-  shuffled.forEach((value) => {
+  makeChoices(q).forEach((value) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.textContent = String(value);
@@ -472,7 +554,7 @@ function submitAnswer(value) {
     showAnswerInQuestion(q, 'reveal-correct');
     disableInputs();
     resolveQuestion(quiz.attempt === 1, q);
-    setTimeout(advance, NEXT_DELAY_MS);
+    quiz.advanceId = setTimeout(advance, NEXT_DELAY_MS);
     return;
   }
 
@@ -496,12 +578,12 @@ function submitAnswer(value) {
   showAnswerInQuestion(q, 'reveal-answer');
   disableInputs();
   resolveQuestion(false, q);
-  setTimeout(advance, REVEAL_DELAY_MS);
+  quiz.advanceId = setTimeout(advance, REVEAL_DELAY_MS);
 }
 
 function showAnswerInQuestion(q, className) {
-  el.questionLabel.innerHTML =
-    `${q.a} × ${q.b} = <span class="${className}">${q.answer}</span>`;
+  const answer = `<span class="${className}">${q.answer}</span>`;
+  el.questionLabel.innerHTML = questionText(q, answer);
 }
 
 function showFeedback(correct, text) {
@@ -523,11 +605,13 @@ function resolveQuestion(firstTryCorrect, q) {
     quiz.correctThisRound.push(q);
   } else {
     quiz.wrongThisRound.push(q);
-    quiz.everWrong.set(`${q.a}-${q.b}`, q);
+    const key = isSquarePractice ? `${q.a}-${q.reverse}` : `${q.a}-${q.b}`;
+    quiz.everWrong.set(key, q);
   }
 }
 
 function advance() {
+  quiz.advanceId = null;
   quiz.index += 1;
   if (quiz.index < quiz.roundQuestions.length) {
     renderQuestion();
@@ -561,10 +645,13 @@ function showDone() {
   const score = totalAsked > 0 ? Math.round((totalFirstTryCorrect / totalAsked) * 100) : 100;
   el.scoreLabel.textContent = `${score} 分`;
 
-  const wrongQuestions = Array.from(quiz.everWrong.values()).sort((x, y) => x.a - y.a || x.b - y.b);
+  const wrongQuestions = Array.from(quiz.everWrong.values()).sort((x, y) => {
+    const byType = isSquarePractice ? Number(x.reverse) - Number(y.reverse) : x.b - y.b;
+    return x.a - y.a || byType;
+  });
   if (wrongQuestions.length > 0) {
     el.wrongReview.hidden = false;
-    const items = wrongQuestions.map((q) => `<li>${q.a} × ${q.b} = ${q.answer}</li>`).join('');
+    const items = wrongQuestions.map((q) => `<li>${questionText(q, q.answer)}</li>`).join('');
     el.wrongReview.innerHTML = `<h3>常錯的題目</h3><ul>${items}</ul>`;
   } else {
     el.wrongReview.hidden = true;
@@ -584,6 +671,7 @@ loadSettings();
 renderMultiplierGrid();
 renderModeButtons();
 renderCountModeButtons();
+renderDirectionButtons();
 applyCountModeUI();
 el.questionCountInput.value = settings.questionCount;
 el.timeLimitEnabled.checked = settings.timeLimitEnabled;
