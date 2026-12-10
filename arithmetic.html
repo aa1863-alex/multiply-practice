@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>小學加減法觀念</title>
+<link rel="stylesheet" href="style.css">
+<style>
+#topics {display:grid;gap:.65rem}
+#topics label {display:flex;align-items:center;gap:.7rem;padding:.65rem;border:1px solid var(--border);border-radius:.65rem;cursor:pointer}
+#topics input {width:1.25rem;height:1.25rem}
+#statement {font-size:clamp(1.45rem,5vw,2.35rem);line-height:1.55;margin:0}
+#choices {display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%}
+#choices button {font-size:1.5rem}
+#explanation {font-size:1.15rem;line-height:1.7}
+#recap li {margin-bottom:.8rem}
+#recap ul {padding-left:1.5rem}
+#tips p {line-height:1.6}
+</style>
+</head>
+<body>
+<main id="app">
+<section class="screen" id="setup">
+<div class="settings-header"><a class="practice-home" href="index.html">練習首頁</a></div>
+<h1>小學加減法觀念</h1>
+<div class="settings-block"><h2 id="topic-title">選擇練習類別（可複選）</h2><div id="topics" role="group" aria-labelledby="topic-title"></div></div>
+<p id="count" aria-live="polite"></p>
+<button type="button" class="primary-btn" id="start">開始練習</button>
+<p class="version-info">v1 · <time datetime="2026-12-10">更新日期：2026/12/10</time></p>
+</section>
+<section class="screen" id="review" hidden>
+<button class="home-btn" data-back>回練習設定</button>
+<h1>先複習一下</h1><div class="settings-block" id="tips"></div>
+<button class="primary-btn" id="ready">我準備好了，開始作答</button>
+</section>
+<section class="screen" id="quiz" hidden>
+<button class="home-btn" data-back>回練習設定</button>
+<p id="progress" class="progress"></p>
+<div class="settings-block"><h2 id="category"></h2><p id="statement"></p></div>
+<div id="choices" role="group" aria-label="判斷題目敘述是或非"><button class="mode-btn" id="yes">○ 是</button><button class="mode-btn" id="no">× 非</button></div>
+<div id="explanation" role="status"></div>
+<button class="primary-btn" id="next" hidden>下一題</button>
+</section>
+<section class="screen" id="done" hidden>
+<h1>練習完成！</h1><div class="stats" id="result"></div><div class="settings-block" id="recap" hidden></div>
+<button class="primary-btn" data-back>再練習一次</button><a href="index.html">練習首頁</a>
+</section>
+</main>
+<script src="arithmetic.js"></script>
+</body></html>

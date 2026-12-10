@@ -39,7 +39,7 @@ header::after {
 }
 h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); margin: 0; letter-spacing: 0.05em; }
 header p { margin: 10px 0 0; font-size: 1.1rem; }
-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
 a {
   --accent: #864b31;
   --tint: #f7e2d0;
@@ -54,6 +54,7 @@ a {
 }
 a.square { --accent: #256253; --tint: #dbeee3; }
 a.powers { --accent: #52478a; --tint: #e7e2f6; }
+a.arithmetic { --accent: #755517; --tint: #f5e8bd; }
 a:hover, a:focus-visible { border-color: var(--accent); }
 a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 .math {
@@ -96,6 +97,10 @@ strong { display: block; font-size: 1.35rem; }
   <a class="powers" href="powers.html">
     <span class="math" aria-hidden="true"><span>2<sup>11</sup></span></span>
     <span class="copy"><strong>次方</strong><span class="detail">選擇底數，挑戰算次方值或猜底數。</span></span>
+  </a>
+  <a class="arithmetic" href="arithmetic.html">
+    <span class="math" aria-hidden="true"><span>＋ −</span></span>
+    <span class="copy"><strong>小學加減法觀念</strong><span class="detail">用是非題練習連減、湊整補償和括號。</span></span>
   </a>
 </nav>
 </main>
